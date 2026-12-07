@@ -1,0 +1,14 @@
+# Request Volume (requests per second)
+sum(rate(agent_requests_total[5m])) by (status)
+
+# Error Rate (%)
+100 * (sum(rate(agent_requests_total{status="error"}[5m])) / clamp_min(sum(rate(agent_requests_total[5m])), 0.001))
+
+# Latency Percentiles (p50, p95, p99)
+histogram_quantile(0.50, sum(rate(agent_request_latency_seconds_bucket[5m])) by (le))
+histogram_quantile(0.95, sum(rate(agent_request_latency_seconds_bucket[5m])) by (le))
+histogram_quantile(0.99, sum(rate(agent_request_latency_seconds_bucket[5m])) by (le))
+
+# Token Cost (USD/hour burn rate & cumulative)
+sum(rate(agent_token_cost_usd_total[5m])) * 3600
+sum(agent_token_cost_usd_total)

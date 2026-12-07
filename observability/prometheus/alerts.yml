@@ -1,0 +1,48 @@
+groups:
+  - name: production_agent_alerts
+    rules:
+      # Alert 1: Error Rate Spike (> 5% over 2m)
+      - alert: AgentHighErrorRate
+        expr: |
+          (
+            sum(rate(agent_requests_total{status="error"}[2m]))
+            /
+            clamp_min(sum(rate(agent_requests_total[2m])), 0.001)
+          ) > 0.05
+        for: 30s
+        labels:
+          severity: critical
+          service: production-support-agent
+        annotations:
+          summary: "High error rate on production agent (> 5%)"
+          description: "Agent error rate is {{ $value | humanizePercentage }} over the last 2 minutes. Check Jaeger traces for failing tool/model spans."
+          runbook_url: "runbooks/incident-response-regressed-agent.md"
+
+      # Alert 2: Latency Percentile Breach (p95 > 3.0s)
+      - alert: AgentHighP95Latency
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum(rate(agent_request_latency_seconds_bucket[2m])) by (le)
+          ) > 3.0
+        for: 30s
+        labels:
+          severity: warning
+          service: production-support-agent
+        annotations:
+          summary: "Agent p95 latency breached 3.0s SLO"
+          description: "Agent p95 latency is {{ $value | printf "%.2f" }}s. Inspect agent.model.call and agent.tool.call spans in Jaeger."
+          runbook_url: "runbooks/incident-response-regressed-agent.md"
+
+      # Alert 3: Token Cost Burn Rate Spike (> $5.00/hour projected)
+      - alert: AgentTokenCostSpike
+        expr: |
+          sum(rate(agent_token_cost_usd_total[5m])) * 3600 > 5.0
+        for: 30s
+        labels:
+          severity: warning
+          service: production-support-agent
+        annotations:
+          summary: "Agent token cost burn rate exceeds $5.00/hour"
+          description: "Projected hourly token spend is ${{ $value | printf "%.2f" }}/hr. Check for prompt loops or runaway context injection."
+          runbook_url: "runbooks/incident-response-regressed-agent.md"

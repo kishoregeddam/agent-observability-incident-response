@@ -1,0 +1,16 @@
+global:
+  resolve_timeout: 5m
+
+route:
+  group_by: ["alertname", "service"]
+  group_wait: 10s
+  group_interval: 30s
+  repeat_interval: 1h
+  receiver: "oncall-webhook-placeholder"
+
+receivers:
+  - name: "oncall-webhook-placeholder"
+    # Replace with PagerDuty / Slack webhook via secret manager in production
+    webhook_configs:
+      - url: "http://localhost:5001/alert-webhook"
+        send_resolved: true
