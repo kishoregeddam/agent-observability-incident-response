@@ -72,3 +72,35 @@ A production-ready observability, alerting, evaluation, and incident-response st
    ```
 
 Wait ~30–60 seconds, then open **Prometheus Alerts** (`http://localhost:9090/alerts`) and **Jaeger** (`http://localhost:16686`) to inspect the firing alert and corresponding failing spans. Follow `runbooks/incident-response-regressed-agent.md` to triage and mitigate.
+
+# Production Operations Architecture Review — Agentic System
+
+A concise, operations-focused production architecture review for a customer-facing enterprise AI agentic system.
+
+## Repository Contents
+
+| Artifact | Path | Purpose |
+| :--- | :--- | :--- |
+| **One-Page ADR** | [`docs/ADR-001-production-operations.md`](docs/ADR-001-production-operations.md) | Observability strategy, SLIs/SLOs, cost controls, and on-call responsibilities. |
+| **Tracing & Metrics Plan** | [`docs/tracing-and-metrics-plan.md`](docs/tracing-and-metrics-plan.md) | Emitted signals (spans, metrics, logs), storage backends, and production queries. |
+| **Incident-Response Runbook** | [`runbooks/incident-response.md`](runbooks/incident-response.md) | Triage, isolation, mitigation, and recovery for Latency Regression, Cost Spike, and Model Drift. |
+| **Rollback & Canary Plan** | [`docs/rollback-and-canary-plan.md`](docs/rollback-and-canary-plan.md) | Progressive rollout stages gated on online/offline eval scores and business KPIs. |
+| **Post-Mortem Template** | [`templates/agentic-postmortem-template.md`](templates/agentic-postmortem-template.md) | Blameless incident review template tailored to agentic failure modes. |
+
+## High-Level Operations Architecture
+
+```mermaid
+flowchart LR
+    User[Client / API Gateway] --> Agent[Agent Orchestrator]
+    Agent -->|Policy / Memory / Tool / LLM Spans| OTel[OTel Collector]
+    Agent -->|/metrics| Prom[Prometheus / Mimir]
+    OTel -->|Traces| TraceDB[Jaeger / Tempo]
+    OTel -->|Structured Logs| LogDB[Loki / CloudWatch]
+    Prom --> Grafana[Grafana Dashboards]
+    TraceDB --> Grafana
+    Prom --> AM[Alertmanager -> PagerDuty / Slack]
+    CI[CI/CD + Eval Gate] -->|Canary / Rollback| Agent
+```
+
+> **Security & Privacy Note:** This repository contains no live credentials, API keys, or customer data. All production integrations use IAM roles / secret managers and PII-redacted telemetry pipelines.
+
